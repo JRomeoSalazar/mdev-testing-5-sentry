@@ -5,5 +5,12 @@
 - [x] Wrap `ShoppingCart` with `Sentry.ErrorBoundary` (fallback + showDialog)
 - [x] Add intentional error in `CartItem` for `test-error` id
 - [x] Add GitHub Actions CI (build) and README badges
-- [ ] Set real DSN in `.env` and validate the issue in the Sentry dashboard
+- [x] Create Sentry project `mdev-testing-5-sentry`, set DSN in `.env` and validate the issue (MDEV-TESTING-5-SENTRY-1)
 - [ ] Remove the intentional error from `CartItem` after validation
+- [ ] If deployed: set `VITE_SENTRY_DSN`, `release` and production sample rates on the host
+- [ ] Upload source maps with `@sentry/vite-plugin` (needs `SENTRY_AUTH_TOKEN`, never committed)
+
+## Notes
+
+- The `showDialog` feedback dialog does not open in `npm run dev`: React `StrictMode` remounts the
+  boundary and removes the SDK's dialog listener. It works in the production build (`npm run build && npm run preview`).
