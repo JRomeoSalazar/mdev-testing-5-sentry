@@ -24,6 +24,7 @@ component stack, and the rest of the app keeps working.
 - [Project structure](#project-structure)
 - [How it works](#how-it-works)
 - [Validating the error boundary](#validating-the-error-boundary)
+- [User journey breadcrumbs](#user-journey-breadcrumbs)
 - [Roadmap](#roadmap)
 
 ## Features
@@ -32,6 +33,7 @@ component stack, and the rest of the app keeps working.
 - 🧯 Fallback UI with a **Reset cart** button that remounts the cart without reloading the page
 - 💬 Sentry user feedback dialog (`showDialog`) shown when the error happens
 - 🧪 Built-in trigger to throw an intentional error from `CartItem`
+- 🍞 Custom `cart` breadcrumb on every **Add to cart**, so Sentry issues show what the user did before the crash
 - 🔐 DSN loaded from environment variables, never committed
 
 ## Tech stack
@@ -92,13 +94,21 @@ Then open http://localhost:5173.
 src/
 ├── instrument.ts                  # Sentry.init (runs before the app renders)
 ├── main.tsx                       # React entry point
-├── App.tsx                        # Sentry.ErrorBoundary around ShoppingCart
+├── App.tsx                        # Catalog + Sentry.ErrorBoundary around ShoppingCart
 ├── index.css
 └── features/
+    ├── product-catalog/
+    │   ├── types.ts               # Product
+    │   ├── products.ts            # Sample products (includes the "test-error" one)
+    │   └── components/
+    │       ├── ProductCatalog.tsx
+    │       └── ProductCard.tsx    # Adds the "cart" breadcrumb before addToCart
     └── shopping-cart/
         ├── types.ts
+        ├── hooks/
+        │   └── useCart.ts         # Cart state: addToCart / clearCart
         └── components/
-            ├── ShoppingCart.tsx   # Cart state and actions
+            ├── ShoppingCart.tsx   # Renders the cart items and total
             └── CartItem.tsx       # Throws on purpose for id "test-error"
 ```
 
@@ -107,25 +117,57 @@ src/
 ```tsx
 <Sentry.ErrorBoundary
   fallback={({ resetError }) => <CartFallback resetError={resetError} />}
+  onReset={clearCart}
   showDialog
 >
-  <ShoppingCart />
+  <ShoppingCart items={items} />
 </Sentry.ErrorBoundary>
 ```
 
 - **`fallback`**: UI rendered instead of the cart when one of its children throws.
 - **`showDialog`**: opens the Sentry feedback dialog so the user can describe what happened.
 - **`resetError`**: clears the boundary's error state and remounts the cart.
+- **`onReset`**: empties the cart. Cart state lives in `App` (outside the boundary), so
+  without this the broken item would throw again right after the reset.
 
 ## Validating the error boundary
 
-1. Click **Add "test-error" item**.
+1. Click **Add to cart** on **Broken product**.
 2. The cart is replaced by *"Something went wrong with the shopping cart"*. The counter
    below the cart is outside the boundary and still works.
 3. The Sentry feedback dialog opens.
 4. In **Sentry → Issues**, look for `Test error boundary - intentional` and check that the
    React component stack is shown.
 5. Click **Reset cart** to recover.
+
+## User journey breadcrumbs
+
+Breadcrumbs are the trail of events Sentry attaches to an issue: they answer *"what did
+the user do before the crash?"*. The SDK records clicks, console output, `fetch`/XHR and
+URL changes automatically. `ProductCard` adds a custom breadcrumb with business context
+**before** calling `addToCart`, so the intent is recorded even if the update crashes:
+
+```ts
+Sentry.addBreadcrumb({
+  message: 'Added item to cart',
+  category: 'cart',   // groups related events: 'cart', 'navigation', 'api'...
+  level: 'info',      // 'info' normal, 'warning' suspicious, 'error' problematic
+  data: { productId, productName, price, quantity },
+})
+```
+
+### Validating the breadcrumbs
+
+1. Add **Mechanical keyboard** to the cart (optionally change the quantity first).
+2. Add **Broken product**: `CartItem` throws and the boundary shows the fallback.
+3. In **Sentry → Issues**, open `Test error boundary - intentional` and go to the
+   **Breadcrumbs** section.
+4. Check the timeline: the `cart` breadcrumbs *Added item to cart* (with `productId`,
+   `productName`, `price` and `quantity` in their data) appear **before** the error,
+   next to the automatic `ui.click` breadcrumbs.
+
+> The app has no router, so there is no automatic `navigation` breadcrumb such as
+> *"Visited /products"*: the SDK only records those when the URL changes.
 
 ## Roadmap
 

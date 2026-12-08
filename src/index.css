@@ -24,3 +24,23 @@ button {
   padding-top: 1rem;
   border-top: 1px solid #ddd;
 }
+
+.product-list {
+  list-style: none;
+  padding: 0;
+}
+
+.product-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.product-card span {
+  flex: 1;
+}
+
+.product-card input {
+  width: 3.5rem;
+}
