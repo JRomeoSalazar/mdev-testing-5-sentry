@@ -8,7 +8,7 @@
 - [x] Create Sentry project `mdev-testing-5-sentry`, set DSN in `.env` and validate the issue (MDEV-TESTING-5-SENTRY-1)
 - [x] Add `product-catalog` feature (`ProductCatalog`, `ProductCard`) and move cart state to `useCart`
 - [x] Add custom `cart` breadcrumb (`Sentry.addBreadcrumb`) in `ProductCard.handleAddToCart`, before `addToCart`
-- [ ] Validate in Sentry that *Added item to cart* appears in the issue's breadcrumbs before the error
+- [x] Validate in Sentry that *Added item to cart* appears in the issue's breadcrumbs before the error (MDEV-TESTING-5-SENTRY-1, event `142e7cc9`)
 - [ ] Remove the intentional error from `CartItem` after validation
 - [ ] If deployed: set `VITE_SENTRY_DSN`, `release` and production sample rates on the host
 - [ ] Upload source maps with `@sentry/vite-plugin` (needs `SENTRY_AUTH_TOKEN`, never committed)
